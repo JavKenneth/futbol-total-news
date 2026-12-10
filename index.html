@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fútbol Total News — Noticias, Marcadores y Posiciones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        pitch: '#0f5132',
+                        pitchDark: '#093320',
+                        accent: '#16a34a',
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+<!-- Barra superior de marcadores en vivo -->
+<div class="bg-slate-950 text-slate-200 text-xs border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 font-semibold text-emerald-400">
+            <span class="inline-block w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+            <span>EN VIVO / RECIENTES</span>
+        </div>
+        <div id="live-ticker" class="flex flex-wrap items-center gap-4"></div>
+    </div>
+</div>
+
+<!-- Encabezado principal -->
+<header class="bg-pitchDark text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 flex items-center justify-center text-slate-950 font-black text-lg">
+                ⚽
+            </div>
+            <div>
+                <h1 class="text-2xl font-extrabold tracking-tight">Fútbol Total News</h1>
+                <p class="text-xs text-emerald-200">Crónicas, fichajes, resultados y tablas al instante</p>
+            </div>
+        </div>
+
+        <nav class="flex flex-wrap items-center gap-2 text-sm font-medium">
+            <button data-category="Todas" class="nav-filter px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold transition">Inicio</button>
+            <button data-category="Ligas" class="nav-filter px-3 py-1.5 rounded-lg hover:bg-white/10 transition">Ligas</button>
+            <button data-category="Fichajes" class="nav-filter px-3 py-1.5 rounded-lg hover:bg-white/10 transition">Fichajes</button>
+            <button data-category="Resultados" class="nav-filter px-3 py-1.5 rounded-lg hover:bg-white/10 transition">Resultados</button>
+        </nav>
+
+        <div class="relative w-full md:w-64">
+            <input
+                    id="search-input"
+                    type="text"
+                    placeholder="Buscar noticia o equipo..."
+                    class="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-sm text-white placeholder-emerald-200/70 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            />
+        </div>
+    </div>
+</header>
+
+<!-- Contenido principal -->
+<main class="max-w-7xl mx-auto px-4 py-8 space-y-8">
+
+    <!-- Noticia principal destacada -->
+    <section id="hero-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div class="lg:col-span-7 bg-gradient-to-br from-pitchDark via-pitch to-emerald-700 text-white p-8 flex flex-col justify-between">
+            <div>
+          <span class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-400 text-slate-950 mb-4">
+            Portada del Día
+          </span>
+                <h2 id="hero-title" class="text-2xl sm:text-3xl lg:text-4xl font-black leading-tight mb-4"></h2>
+                <p id="hero-summary" class="text-emerald-50/90 text-sm sm:text-base leading-relaxed mb-6"></p>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-white/15">
+                <div class="text-xs text-emerald-100">
+                    <span id="hero-author" class="font-semibold"></span> · <span id="hero-date"></span>
+                </div>
+                <button
+                        id="hero-read-btn"
+                        class="px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-sm transition cursor-pointer"
+                >
+                    Leer crónica completa
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-slate-900 text-white p-6 flex flex-col justify-between">
+            <div>
+                <h3 class="text-sm font-bold uppercase tracking-wider text-emerald-400 mb-3">Claves del partido</h3>
+                <ul id="hero-highlights" class="space-y-3 text-sm text-slate-300"></ul>
+            </div>
+            <div class="mt-6 p-4 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-300">
+                Consejo: usa los botones de categoría o el buscador superior para filtrar las noticias al instante.
+            </div>
+        </div>
+    </section>
+
+    <!-- Cuadrícula de noticias + Barra lateral -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+        <!-- Listado de noticias -->
+        <section class="lg:col-span-8 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2 flex-wrap" id="category-pills">
+                    <button data-category="Todas" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-pitch text-white transition cursor-pointer">Todas</button>
+                    <button data-category="Ligas" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-pitch transition cursor-pointer">Ligas</button>
+                    <button data-category="Fichajes" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-pitch transition cursor-pointer">Fichajes</button>
+                    <button data-category="Resultados" class="pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-pitch transition cursor-pointer">Resultados</button>
+                </div>
+                <span id="results-count" class="text-xs text-slate-500 font-medium"></span>
+            </div>
+
+            <div id="news-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+            <div id="empty-state" class="hidden bg-white rounded-xl border border-slate-200 p-10 text-center">
+                <p class="text-slate-600 font-medium mb-2">No se encontraron noticias con ese filtro o búsqueda.</p>
+                <button id="reset-filters-btn" class="mt-2 px-4 py-2 rounded-lg bg-pitch text-white text-sm font-semibold hover:bg-pitchDark transition cursor-pointer">
+                    Restablecer filtros
+                </button>
+            </div>
+        </section>
+
+        <!-- Barra lateral: Tabla de posiciones, próximos partidos y boletín -->
+        <aside class="lg:col-span-4 space-y-6">
+
+            <!-- Tabla de posiciones -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <h3 class="font-extrabold text-slate-900 text-base">Tabla de Posiciones</h3>
+                    <select id="league-select" class="text-xs font-semibold bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-pitch">
+                        <option value="laliga">LaLiga</option>
+                        <option value="premier">Premier League</option>
+                    </select>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                        <tr class="border-b border-slate-200 text-slate-400 uppercase">
+                            <th class="py-2 pr-2">#</th>
+                            <th class="py-2 pr-2">Club</th>
+                            <th class="py-2 px-1 text-center">PJ</th>
+                            <th class="py-2 px-1 text-center">DG</th>
+                            <th class="py-2 pl-1 text-right">Pts</th>
+                        </tr>
+                        </thead>
+                        <tbody id="standings-body" class="divide-y divide-slate-100 font-medium"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Próximos partidos -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                <h3 class="font-extrabold text-slate-900 text-base mb-3">Próximos Partidos</h3>
+                <ul id="upcoming-matches" class="space-y-3 text-xs"></ul>
+            </div>
+
+            <!-- Boletín -->
+            <div class="bg-pitchDark text-white rounded-2xl p-5 shadow-sm">
+                <h3 class="font-extrabold text-base mb-1">Boletín Diario</h3>
+                <p class="text-xs text-emerald-100/80 mb-3">Recibe cada mañana el resumen de goles, fichajes y resultados.</p>
+                <form id="newsletter-form" class="space-y-2.5">
+                    <input
+                            id="newsletter-email"
+                            type="email"
+                            required
+                            placeholder="tu.correo@ejemplo.com"
+                            class="w-full rounded-lg bg-white/10 border border-white/20 px-3 py-2 text-xs text-white placeholder-emerald-200/60 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                    />
+                    <button type="submit" class="w-full py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-bold text-xs transition cursor-pointer">
+                        Suscribirme gratis
+                    </button>
+                </form>
+                <p id="newsletter-msg" class="hidden mt-2.5 text-xs text-emerald-300 font-medium"></p>
+            </div>
+
+        </aside>
+    </div>
+</main>
+
+<!-- Modal para leer noticia completa -->
+<div id="article-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto shadow-2xl border border-slate-200">
+        <div class="sticky top-0 bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+            <span id="modal-category" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800"></span>
+            <button id="close-modal-btn" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none cursor-pointer" aria-label="Cerrar">&times;</button>
+        </div>
+        <div class="p-6 space-y-4">
+            <h2 id="modal-title" class="text-2xl font-black text-slate-900 leading-snug"></h2>
+            <div class="text-xs text-slate-500">
+                Por <span id="modal-author" class="font-semibold text-slate-700"></span> · <span id="modal-date"></span>
+            </div>
+            <div id="modal-body" class="space-y-3 text-sm text-slate-700 leading-relaxed"></div>
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between">
+                <button id="copy-link-btn" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition cursor-pointer">
+                    Copiar enlace de la nota
+                </button>
+                <span id="copy-feedback" class="text-xs text-emerald-600 font-medium hidden">¡Enlace copiado!</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Pie de página -->
+<footer class="bg-slate-900 text-slate-400 text-xs mt-12">
+    <div class="max-w-7xl mx-auto px-4 py-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+        <p>© <span id="year"></span> Fútbol Total News. Portal informativo de fútbol.</p>
+        <p>Datos ilustrativos para fines informativos y de demostración.</p>
+    </div>
+</footer>
+
+<script>
+    const liveMatches = [
+        { home: "Real Madrid", away: "Atlético", score: "2 - 1", status: "78'" },
+        { home: "Arsenal", away: "Liverpool", score: "1 - 1", status: "64'" },
+        { home: "Inter", away: "Milan", score: "2 - 0", status: "FINAL" }
+    ];
+
+    const heroArticle = {
+        id: "hero-1",
+        category: "Resultados",
+        title: "Remontada eléctrica en el derbi: intensidad, balón parado y un cierre de infarto",
+        summary: "Con dos goles en los últimos veinte minutos, el conjunto local volteó un marcador adverso en un duelo marcado por la presión alta y las transiciones rápidas.",
+        author: "Redacción Deportes",
+        date: "Hoy · 21:15",
+        highlights: [
+            "Posesión repartida (52% vs. 48%) con 17 remates totales.",
+            "El ingreso desde el banquillo cambió el ritmo por banda derecha.",
+            "Tres puntos clave que aprietan la parte alta de la clasificación."
+        ],
+        content: [
+            "El partido comenzó con un ritmo vertiginoso y ambos técnicos apostando por presionar la salida limpia desde el fondo. La visita golpeó primero tras aprovechar un espacio a la espalda de los centrales.",
+            "Lejos de desordenarse, el equipo local adelantó líneas y encontró profundidad mediante asociaciones cortas y centros tensos al primer palo. El empate llegó tras una jugada ensayada a balón parado.",
+            "En el tramo final, un contragolpe vertical selló la remontada ante un estadio entregado, dejando sensaciones de máxima competitividad de cara a las próximas jornadas."
+        ]
+    };
+
+    const articles = [
+        {
+            id: 1,
+            category: "Fichajes",
+            title: "Movimiento en el mercado: extremo sudamericano entra en la agenda de clubes europeos",
+            summary: "Su velocidad al espacio y capacidad de desborde en el uno contra uno han llamado la atención de ojeadores de distintas ligas.",
+            author: "Carlos Mendoza",
+            date: "Hace 2 horas",
+            content: [
+                "Varios departamentos de scouting siguen de cerca la evolución del joven extremo tras una temporada de alto impacto en goles y asistencias.",
+                "Su perfil encaja tanto en esquemas de contraataque como en bloques que buscan amplitud constante por las bandas."
+            ]
+        },
+        {
+            id: 2,
+            category: "Ligas",
+            title: "Análisis táctico: cómo la presión tras pérdida sostiene el invicto del líder",
+            summary: "El bloque compacto y la rapidez para recuperar el balón en campo rival explican la solidez defensiva del puntero.",
+            author: "Lucía Herrera",
+            date: "Hace 4 horas",
+            content: [
+                "Más allá de los nombres propios, el trabajo colectivo sin balón ha sido determinante para reducir los metros entre líneas.",
+                "Al recuperar cerca del área rival, el equipo genera ocasiones claras sin necesidad de recorridos largos."
+            ]
+        },
+        {
+            id: 3,
+            category: "Resultados",
+            title: "Jornada de goles y sorpresas: repaso a los marcadores más destacados del fin de semana",
+            summary: "Triunfos visitantes, penaltis decisivos y actuaciones de porteros que sostuvieron puntos valiosos.",
+            author: "Diego Navarro",
+            date: "Hace 6 horas",
+            content: [
+                "La fecha dejó partidos abiertos desde los primeros minutos y cambios en la zona de clasificación a copas internacionales.",
+                "Varios equipos de media tabla sumaron de a tres y estrecharon la pelea por los puestos europeos."
+            ]
+        },
+        {
+            id: 4,
+            category: "Fichajes",
+            title: "Renovaciones estratégicas: los clubes blindan a sus piezas clave antes del próximo ciclo",
+            summary: "Las directivas priorizan la continuidad de mediocampistas organizadores y centrales con liderazgo.",
+            author: "Carlos Mendoza",
+            date: "Ayer",
+            content: [
+                "Asegurar la columna vertebral del plantel se ha convertido en prioridad para mantener la identidad competitiva.",
+                "Los acuerdos buscan equilibrio salarial y estabilidad deportiva a mediano plazo."
+            ]
+        },
+        {
+            id: 5,
+            category: "Ligas",
+            title: "La lucha por el título entra en su fase decisiva con duelos directos",
+            summary: "Cada punto cobra mayor peso en un calendario apretado donde el fondo de armario puede marcar la diferencia.",
+            author: "Lucía Herrera",
+            date: "Ayer",
+            content: [
+                "Con varias fechas por disputarse, los enfrentamientos entre aspirantes directos podrían definir tendencias clave.",
+                "La gestión de minutos y la prevención de lesiones serán factores determinantes."
+            ]
+        },
+        {
+            id: 6,
+            category: "Resultados",
+            title: "Solidez en casa: fortaleza como local impulsa a los candidatos a zona alta",
+            summary: "Hacerse fuerte en el propio estadio sigue siendo uno de los pilares más confiables a lo largo del torneo.",
+            author: "Diego Navarro",
+            date: "Hace 2 días",
+            content: [
+                "El apoyo de la afición y el dominio de las dimensiones del campo ayudan a imponer condiciones desde el pitazo inicial.",
+                "Los equipos más regulares en su feudo mantienen ventajas claras en la tabla general."
+            ]
+        }
+    ];
+
+    const standingsData = {
+        laliga: [
+            { pos: 1, club: "Real Madrid", pj: 18, gd: "+24", pts: 44 },
+            { pos: 2, club: "Barcelona", pj: 18, gd: "+21", pts: 42 },
+            { pos: 3, club: "Atlético", pj: 18, gd: "+15", pts: 38 },
+            { pos: 4, club: "Athletic", pj: 18, gd: "+10", pts: 33 },
+            { pos: 5, club: "Real Sociedad", pj: 18, gd: "+6", pts: 30 }
+        ],
+        premier: [
+            { pos: 1, club: "Liverpool", pj: 18, gd: "+26", pts: 45 },
+            { pos: 2, club: "Arsenal", pj: 18, gd: "+22", pts: 43 },
+            { pos: 3, club: "Manchester City", pj: 18, gd: "+19", pts: 40 },
+            { pos: 4, club: "Aston Villa", pj: 18, gd: "+11", pts: 35 },
+            { pos: 5, club: "Chelsea", pj: 18, gd: "+9", pts: 33 }
+        ]
+    };
+
+    const upcomingMatches = [
+        { teams: "Barcelona vs. Sevilla", info: "Sábado · 16:00 · LaLiga" },
+        { teams: "Chelsea vs. Tottenham", info: "Domingo · 11:30 · Premier League" },
+        { teams: "Juventus vs. Napoli", info: "Domingo · 14:45 · Serie A" }
+    ];
+
+    let selectedCategory = "Todas";
+    let searchQuery = "";
+
+    const tickerEl = document.getElementById("live-ticker");
+    const newsGridEl = document.getElementById("news-grid");
+    const emptyStateEl = document.getElementById("empty-state");
+    const resultsCountEl = document.getElementById("results-count");
+    const searchInputEl = document.getElementById("search-input");
+    const leagueSelectEl = document.getElementById("league-select");
+    const standingsBodyEl = document.getElementById("standings-body");
+    const upcomingEl = document.getElementById("upcoming-matches");
+
+    const modalEl = document.getElementById("article-modal");
+    const modalCategoryEl = document.getElementById("modal-category");
+    const modalTitleEl = document.getElementById("modal-title");
+    const modalAuthorEl = document.getElementById("modal-author");
+    const modalDateEl = document.getElementById("modal-date");
+    const modalBodyEl = document.getElementById("modal-body");
+    const copyLinkBtn = document.getElementById("copy-link-btn");
+    const copyFeedbackEl = document.getElementById("copy-feedback");
+
+    function renderTicker() {
+        tickerEl.innerHTML = liveMatches
+            .map(
+                (m) => `
+            <div class="flex items-center gap-2 bg-white/5 px-2.5 py-1 rounded">
+              <span class="font-medium">${m.home}</span>
+              <span class="font-extrabold text-emerald-400">${m.score}</span>
+              <span class="font-medium">${m.away}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${m.status}</span>
+            </div>
+          `
+            )
+            .join("");
+    }
+
+    function renderHero() {
+        document.getElementById("hero-title").textContent = heroArticle.title;
+        document.getElementById("hero-summary").textContent = heroArticle.summary;
+        document.getElementById("hero-author").textContent = heroArticle.author;
+        document.getElementById("hero-date").textContent = heroArticle.date;
+        document.getElementById("hero-highlights").innerHTML = heroArticle.highlights
+            .map((item) => `<li class="flex items-start gap-2"><span class="text-emerald-400 font-bold">•</span><span>${item}</span></li>`)
+            .join("");
+        document.getElementById("hero-read-btn").addEventListener("click", () => openModal(heroArticle));
+    }
+
+    function syncFilterButtons() {
+        document.querySelectorAll(".pill-btn").forEach((btn) => {
+            const active = btn.dataset.category === selectedCategory;
+            btn.className = active
+                ? "pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-pitch text-white transition cursor-pointer"
+                : "pill-btn px-3.5 py-1.5 rounded-full text-xs font-bold bg-white text-slate-700 border border-slate-200 hover:border-pitch transition cursor-pointer";
+        });
+
+        document.querySelectorAll(".nav-filter").forEach((btn) => {
+            const active = btn.dataset.category === selectedCategory;
+            btn.className = active
+                ? "nav-filter px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-semibold transition cursor-pointer"
+                : "nav-filter px-3 py-1.5 rounded-lg hover:bg-white/10 transition cursor-pointer";
+        });
+    }
+
+    function renderNews() {
+        syncFilterButtons();
+
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = articles.filter((art) => {
+            const matchesCat = selectedCategory === "Todas" || art.category === selectedCategory;
+            const matchesText =
+                !q ||
+                art.title.toLowerCase().includes(q) ||
+                art.summary.toLowerCase().includes(q) ||
+                art.category.toLowerCase().includes(q);
+            return matchesCat && matchesText;
+        });
+
+        resultsCountEl.textContent = `${filtered.length} ${filtered.length === 1 ? "noticia" : "noticias"}`;
+
+        if (filtered.length === 0) {
+            newsGridEl.innerHTML = "";
+            emptyStateEl.classList.remove("hidden");
+            return;
+        }
+
+        emptyStateEl.classList.add("hidden");
+        newsGridEl.innerHTML = filtered
+            .map(
+                (art) => `
+            <article class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-3">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-pitch border border-emerald-200">${art.category}</span>
+                  <span class="text-[11px] text-slate-400">${art.date}</span>
+                </div>
+                <h3 class="font-bold text-slate-900 text-base leading-snug mb-2">${art.title}</h3>
+                <p class="text-xs text-slate-600 leading-relaxed mb-4">${art.summary}</p>
+              </div>
+              <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+                <span class="text-[11px] text-slate-500 font-medium">${art.author}</span>
+                <button
+                  data-id="${art.id}"
+                  class="read-more-btn text-xs font-bold text-pitch hover:text-pitchDark transition cursor-pointer"
+                >
+                  Leer más →
+                </button>
+              </div>
+            </article>
+          `
+            )
+            .join("");
+
+        document.querySelectorAll(".read-more-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const found = articles.find((a) => String(a.id) === btn.dataset.id);
+                if (found) openModal(found);
+            });
+        });
+    }
+
+    function renderStandings(leagueKey) {
+        const rows = standingsData[leagueKey] || [];
+        standingsBodyEl.innerHTML = rows
+            .map(
+                (r) => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 pr-2 font-bold ${r.pos <= 4 ? "text-pitch" : "text-slate-500"}">${r.pos}</td>
+              <td class="py-2 pr-2 text-slate-800 font-semibold">${r.club}</td>
+              <td class="py-2 px-1 text-center text-slate-600">${r.pj}</td>
+              <td class="py-2 px-1 text-center text-slate-600">${r.gd}</td>
+              <td class="py-2 pl-1 text-right font-extrabold text-slate-900">${r.pts}</td>
+            </tr>
+          `
+            )
+            .join("");
+    }
+
+    function renderUpcoming() {
+        upcomingEl.innerHTML = upcomingMatches
+            .map(
+                (m) => `
+            <li class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <p class="font-bold text-slate-800">${m.teams}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${m.info}</p>
+            </li>
+          `
+            )
+            .join("");
+    }
+
+    function openModal(article) {
+        modalCategoryEl.textContent = article.category;
+        modalTitleEl.textContent = article.title;
+        modalAuthorEl.textContent = article.author;
+        modalDateEl.textContent = article.date;
+        modalBodyEl.innerHTML = article.content.map((p) => `<p>${p}</p>`).join("");
+        copyFeedbackEl.classList.add("hidden");
+        modalEl.classList.remove("hidden");
+        modalEl.classList.add("flex");
+    }
+
+    function closeModal() {
+        modalEl.classList.add("hidden");
+        modalEl.classList.remove("flex");
+    }
+
+    document.querySelectorAll(".pill-btn, .nav-filter").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            selectedCategory = btn.dataset.category;
+            renderNews();
+        });
+    });
+
+    searchInputEl.addEventListener("input", (e) => {
+        searchQuery = e.target.value;
+        renderNews();
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+        selectedCategory = "Todas";
+        searchQuery = "";
+        searchInputEl.value = "";
+        renderNews();
+    });
+
+    leagueSelectEl.addEventListener("change", (e) => {
+        renderStandings(e.target.value);
+    });
+
+    document.getElementById("newsletter-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const email = document.getElementById("newsletter-email").value.trim();
+        const msgEl = document.getElementById("newsletter-msg");
+        msgEl.textContent = `Suscripción registrada para ${email}.`;
+        msgEl.classList.remove("hidden");
+        e.target.reset();
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", closeModal);
+    modalEl.addEventListener("click", (e) => {
+        if (e.target === modalEl) closeModal();
+    });
+
+    copyLinkBtn.addEventListener("click", () => {
+        navigator.clipboard?.writeText(window.location.href).catch(() => {});
+        copyFeedbackEl.classList.remove("hidden");
+    });
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    renderTicker();
+    renderHero();
+    renderNews();
+    renderStandings(leagueSelectEl.value);
+    renderUpcoming();
+</script>
+</body>
+</html>
